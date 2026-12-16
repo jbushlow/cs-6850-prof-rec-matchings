@@ -63,7 +63,7 @@ AUTHORSHIPS_CSV = BASE_DIR / "data/authorships.csv"
 PAPERS_JSONL_GZ = BASE_DIR / "data/papers.jsonl.gz"
 FACULTY_EDGES_CSV = BASE_DIR / "data/faculty_edges.csv"
 QUERY_JSON = BASE_DIR / "examples/proposal_real_faculty2.json"
-OUTPUT_DIR = BASE_DIR / "output_leave_one_out70_final"
+OUTPUT_DIR = BASE_DIR / "output_leave_one_out70_selected"
 
 # How to handle a paper with no abstract: "title", "skip", or "error".
 # "title" means score the paper using its title alone, when available.
@@ -121,7 +121,11 @@ TEAM_BATCH_SIZE = int(os.environ.get("SHERLOCK_TEAM_BATCH", "8192"))
 CPU_WORKERS = int(os.environ.get("SHERLOCK_CPU_WORKERS", "6"))
 CASE_WORKERS = int(os.environ.get("SHERLOCK_CASE_WORKERS", "4"))
 FAST_CACHE_DIR = BASE_DIR / "embedding_cache" / "sherlocking_final_runtime_v1"
-HISTORICAL_CASES_FILE = BASE_DIR / "get_collabs_to_remove/academic_unit_pair_historical_cases_0p3.py"
+# This manually curated file is authoritative; comparison dictionaries are ignored.
+HISTORICAL_CASES_FILE = Path(os.environ.get(
+    "SHERLOCK_HISTORICAL_CASES_FILE",
+    str(BASE_DIR / "get_collabs_to_remove/academic_unit_pair_historical_cases_0p3_selected.py")
+)).expanduser().resolve()
 FAST_HISTORICAL = True
 RESUME_COMPLETED = True
 
@@ -153,23 +157,14 @@ ONGOING_PROPOSAL_JSONS = [
     #BASE_DIR / "examples/proposal_real_faculty.json",
 ]
 EVALUATION_OUTPUT_DIR = Path(os.environ.get(
-    "SHERLOCK_OUTPUT_DIR", str(BASE_DIR / "output_leave_one_out70_final"))).expanduser().resolve()
+    "SHERLOCK_OUTPUT_DIR", str(BASE_DIR / "output_leave_one_out70_selected"))).expanduser().resolve()
 # Matching completed baseline directions may be linked into the sweep rather
 # than recomputed/copied. Signatures must match before any reuse is allowed.
-BASELINE_OUTPUT_DIR = BASE_DIR / "output_leave_one_out70_final"
+BASELINE_OUTPUT_DIR = Path(os.environ.get(
+    "SHERLOCK_BASELINE_OUTPUT_DIR", str(BASE_DIR / "output_leave_one_out70_final")
+)).expanduser().resolve()
 
-# Paper IDs and verified pairs supplied as evaluation ground truth, NOT fed to Qwen.
-HISTORICAL_CASES = {
-    "W2952116188": {"title": "Understanding Ditch Maintenance Decisions of Local Highway Agencies for Improved Water Resources across New York State", "authors": [("ac7459b14ad4967b5d65", "Rebecca Schneider"), ("e288b531d2ce7f9b0dc7", "David Orr")]},
-    "W2397156396": {"title": "Investigating the Heart Pump Implant Decision Process", "authors": [("2ea0d556dfc06964b180", "James Francis Antaki"), ("f408f4e2672bf8c5b081", "Qian Yang")]},
-    "W3129826397": {"title": "Lessons From Joint Improvisation Workshops for Musicians and Robotics Engineers", "authors": [("6a79ec625db5664fa22d", "Guy Hoffman"), ("6db54a026bed103844bd", "Marianthi Papalexandri-Alexandri")]},
-    "W2890019192": {"title": "Efficient search of compositional space for hybrid organic–inorganic perovskites via Bayesian optimization", "authors": [("019c6348a9e4be302860", "Paulette Clancy"), ("33e84d462d0b1ca5813f", "Peter Frazier")]},
-    "W4308205573": {"title": "Behavioral framing and consumer acceptance of new food technologies: Factors influencing consumer demand for active packaging", "authors": [("76c8b04c104ee58aa1e5", "David Just"), ("80e654e14ed731a2a963", "Julie Goddard")]},
-    "W4308186549": {"title": "Equitable buyouts? Learning from state, county, and local floodplain management programs", "authors": [("d951ba0e05acdff6e997", "Jamie Vanucchi"), ("db61d4c6d5acc1aa5966", "Amelia Greiner Safi")]},
-    "W7118516690": {"title": "Obesity disrupts ovarian hemodynamics during the preovulatory and luteal phases in mice", "authors": [("bad2a85e7b51af872ee5", "Rebecca M. Williams"), ("e4520cc95eb0f4aaaf58", "Yi Athena Ren")]},
-    "W3201503543": {"title": "Drosophila suzukii (Diptera: Drosophilidae): A Decade of Research Towards a Sustainable Integrated Pest Management Program", "authors": [("3c56465a5f343e9c98b4", "Miguel I. Gómez"), ("cd242026a66d724e436d", "Gregory Loeb")]},
-    "W2954238068": {"title": "Communicating Climate Change", "authors": [("54bcf25078a86d97cba7", "Marianne Krasny"), ("e7a580459e3607ec803b", "Jonathon Schuldt")]},
-}
+# Both historical workflows read their ground truth from HISTORICAL_CASES_FILE.
 FAST_LOO_ACTIVE = False
 
 EPS = 1e-10
@@ -1797,21 +1792,16 @@ def _atomic_json(path, value):
 
 
 def load_historical_cases(path):
-    """Read data assignments without executing the supplied Python file."""
+    """Read only HISTORICAL_CASES; manual removals must never be merged back in."""
     assignments = {}
     for node in ast.parse(Path(path).read_text(encoding="utf-8")).body:
         if isinstance(node, ast.Assign):
             for target in node.targets:
-                if isinstance(target, ast.Name) and target.id in (
-                        "HISTORICAL_CASES", "PREVIOUS_SIZE_TWO_CASES"):
+                if isinstance(target, ast.Name) and target.id == "HISTORICAL_CASES":
                     assignments[target.id] = ast.literal_eval(node.value)
     cases = assignments.get("HISTORICAL_CASES", {})
     if not cases:
         raise ValueError(f"No HISTORICAL_CASES in {path}")
-    for pid, case in assignments.get("PREVIOUS_SIZE_TWO_CASES", {}).items():
-        if pid in cases and cases[pid] != case:
-            raise ValueError(f"Conflicting pair definitions for {pid} in {path}")
-        cases[pid] = case
     for pid, case in cases.items():
         if len(case.get("authors", [])) != 2:
             raise ValueError(f"{pid}: expected two target faculty")
@@ -2549,6 +2539,7 @@ def _fast_historical_main_locked():
     global PRECOMPUTED_TOPIC_CLUSTERS_DIR
     PRECOMPUTED_TOPIC_CLUSTERS_DIR=_locate_existing_ncut(base)
     cases=load_historical_cases(HISTORICAL_CASES_FILE)
+    print(f"Historical cases: {HISTORICAL_CASES_FILE}",flush=True)
     chosen=list(cases) if HISTORICAL_PAPER_ID=="all" else [HISTORICAL_PAPER_ID]
     directions=range(2) if HISTORICAL_DIRECTIONS=="both" else [0] if HISTORICAL_DIRECTIONS=="first" else [1] if HISTORICAL_DIRECTIONS=="second" else None
     if directions is None:raise ValueError("Invalid HISTORICAL_DIRECTIONS")
@@ -2566,6 +2557,8 @@ def _fast_historical_main_locked():
             skipped.append({"paper_id":pid,"reason":"Paper absent from active faculty corpus"});continue
         projects[pid]={"title":case["title"],"abstract":abstract.strip()}
     EVALUATION_OUTPUT_DIR.mkdir(parents=True,exist_ok=True)
+    # Retained output folders from removed cases must not enter later summaries.
+    _atomic_json(EVALUATION_OUTPUT_DIR/"historical_cases.json",{pid:cases[pid] for pid in chosen})
     _atomic_json(EVALUATION_OUTPUT_DIR/"skipped_cases.json",skipped)
     print(f"Input: {len(chosen)} papers, {len(projects)} usable, {len(skipped)} skipped; "
           f"up to {len(projects)*len(directions)} directional tests",flush=True)
@@ -2639,12 +2632,22 @@ def summarize_sweep(root):
     for folder in sorted(root.glob("lambda_*_gamma_*")):
         evaluations = []
         teams = []
+        selection_path=folder/"historical_cases.json"
+        selection=load_json(selection_path) if selection_path.is_file() else None
         for path in sorted(folder.glob("historical_*/evaluation.json")):
             selected_file = path.parent/"selected_team.json"
             metadata_file = path.parent/"run_metadata.json"
             if not selected_file.is_file() or not metadata_file.is_file():
                 continue
             assessment = load_json(path)
+            if selection is not None:
+                pid=assessment.get("held_out_paper_id")
+                if pid not in selection:
+                    continue
+                expected={author[0] for author in selection[pid]["authors"]}
+                observed={assessment.get("initiator_id"),*assessment.get("actual_collaborator_ids",[])}
+                if observed!=expected:
+                    continue
             metadata = load_json(metadata_file)
             evaluations.append(assessment)
             teams.append(load_json(selected_file))
@@ -2696,11 +2699,12 @@ def main():
     faculty_ids = {p["id"] for p in base["professors"]}
     summaries = []
     if EVALUATION_MODE == "historical":
-        chosen = list(HISTORICAL_CASES) if HISTORICAL_PAPER_ID == "all" else [HISTORICAL_PAPER_ID]
+        cases = load_historical_cases(HISTORICAL_CASES_FILE)
+        chosen = list(cases) if HISTORICAL_PAPER_ID == "all" else [HISTORICAL_PAPER_ID]
         for pid in chosen:
-            if pid not in HISTORICAL_CASES:
+            if pid not in cases:
                 raise ValueError(f"Unknown historical paper ID {pid!r}")
-            case = HISTORICAL_CASES[pid]
+            case = cases[pid]
             abstract = _historical_abstract(base, pid)
             pairs = case["authors"]
             directions = (range(2) if HISTORICAL_DIRECTIONS == "both"

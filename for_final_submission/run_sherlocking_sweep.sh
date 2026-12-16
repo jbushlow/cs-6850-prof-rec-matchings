@@ -1,11 +1,17 @@
 #!/usr/bin/env bash
-# Fifteen settings, four concurrent papers per setting, one shared cache.
+# Fifteen settings on the manually selected cases, with one shared cache.
 # Usage: bash prof_rec_colab/run_sherlocking_sweep.sh
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
-sweep_root="${SHERLOCK_SWEEP_DIR:-${script_dir}/output_leave_one_out70_final_sweep}"
+sweep_root="${SHERLOCK_SWEEP_DIR:-${script_dir}/output_leave_one_out70_selected_sweep}"
 python_bin="${SHERLOCK_PYTHON:-python}"
+export SHERLOCK_HISTORICAL_CASES_FILE="${SHERLOCK_HISTORICAL_CASES_FILE:-${script_dir}/get_collabs_to_remove/academic_unit_pair_historical_cases_0p3_selected.py}"
+if [[ ! -f "$SHERLOCK_HISTORICAL_CASES_FILE" ]]; then
+    echo "Historical case file not found: ${SHERLOCK_HISTORICAL_CASES_FILE}" >&2
+    exit 1
+fi
+echo "Historical cases: ${SHERLOCK_HISTORICAL_CASES_FILE}"
 mkdir -p -- "$sweep_root"
 sweep_root="$(cd -- "$sweep_root" && pwd)"
 
@@ -26,11 +32,18 @@ fi
 run_setting() {
     local lambda_value="$1"
     local gamma_value="$2"
-    local destination="${sweep_root}/lambda_${lambda_value//./p}_gamma_${gamma_value//./p}"
+    local setting_name="lambda_${lambda_value//./p}_gamma_${gamma_value//./p}"
+    local destination="${sweep_root}/${setting_name}"
+    # Reuse matching old directions; signatures still validate the pair and settings.
+    local baseline="${SHERLOCK_BASELINE_OUTPUT_DIR:-${script_dir}/output_leave_one_out70_final_sweep/${setting_name}}"
+    if [[ ! -d "$baseline" ]]; then
+        baseline="${script_dir}/output_leave_one_out70_final"
+    fi
     mkdir -p -- "$destination"
     echo "Starting lambda=${lambda_value}, gamma=${gamma_value}; ${SHERLOCK_CASE_WORKERS} concurrent papers"
     SHERLOCK_LAMBDA="$lambda_value" SHERLOCK_GAMMA="$gamma_value" \
         SHERLOCK_OUTPUT_DIR="$destination" \
+        SHERLOCK_BASELINE_OUTPUT_DIR="$baseline" \
         "$python_bin" -u "${script_dir}/sherlocking_leave_one_out_final.py" \
         2>&1 | tee -a "${destination}/run.log"
     "$python_bin" "${script_dir}/sherlocking_leave_one_out_final.py" \

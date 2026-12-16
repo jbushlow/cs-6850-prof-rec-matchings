@@ -1,0 +1,212 @@
+rank,academic_unit_a,academic_unit_b,active_collaboration_rate_pct,observed_distinct_coauthor_pairs,possible_active_pairs,historical_case_count,historical_case_share_pct,active_faculty_a,active_faculty_b,shared_active_faculty_count,distinct_shared_papers,below_minimum_three_observed_pairs,forbidden
+1,American Indian and Indigenous Studies Program,Education,8.333333333333332,1,12,1,0.24937655860349128,2,6,0,1,True,False
+2,American Indian and Indigenous Studies Program,Anthropology,1.4705882352941175,1,68,1,0.24937655860349128,2,34,0,1,True,False
+3,Animal Science,Charles H. Dyson School of Applied Economics and Management,0.9523809523809524,2,210,2,0.49875311720698257,21,10,0,2,True,False
+4,Charles H. Dyson School of Applied Economics and Management,Nutritional Sciences,0.7692307692307693,2,260,1,0.24937655860349128,10,26,0,3,True,False
+5,Animal Science,Computational Biology,0.5952380952380952,2,336,2,0.49875311720698257,21,16,0,2,True,False
+6,Microbiology,School of Civil and Environmental Engineering,0.49019607843137253,2,408,1,0.24937655860349128,12,34,0,6,True,False
+7,Meinig School of Biomedical Engineering,Microbiology,0.4761904761904762,2,420,1,0.24937655860349128,35,12,0,4,True,False
+8,Engineering Management Program,R.F. Smith School of Chemical and Biomolecular Engineering,0.4761904761904762,1,210,1,0.24937655860349128,6,35,0,1,True,False
+9,Earth and Atmospheric Sciences,Education,0.4273504273504274,1,234,1,0.24937655860349128,39,6,0,1,True,False
+10,Biological and Environmental Engineering,Charles H. Dyson School of Applied Economics and Management,0.4,1,250,1,0.24937655860349128,25,10,0,1,True,False
+11,Biological and Environmental Engineering,Landscape Architecture,0.4,1,250,1,0.24937655860349128,25,10,0,1,True,False
+12,Department of Entomology,Food Science,0.34782608695652173,2,575,1,0.24937655860349128,25,23,0,4,True,False
+13,Food Science,Nutritional Sciences,0.33444816053511706,2,598,1,0.24937655860349128,23,26,0,3,True,False
+14,Ashley School of Global Development and the Environment,Microbiology,0.30864197530864196,2,648,1,0.24937655860349128,54,12,0,5,True,False
+15,Ashley School of Global Development and the Environment,Education,0.30864197530864196,1,324,1,0.24937655860349128,54,6,0,1,True,False
+16,Communication,Science and Technology Studies,0.30816640986132515,2,649,1,0.24937655860349128,26,25,1,2,True,False
+17,Biological and Environmental Engineering,Nutritional Sciences,0.3076923076923077,2,650,2,0.49875311720698257,25,26,0,2,True,False
+18,Communication,Sociology,0.3076923076923077,2,650,1,0.24937655860349128,26,25,0,2,True,False
+19,Asian Studies,German Studies,0.2976190476190476,2,672,1,0.24937655860349128,32,21,0,2,True,False
+20,R.F. Smith School of Chemical and Biomolecular Engineering,School of Electrical and Computer Engineering,0.2915451895043732,5,1715,3,0.7481296758104738,35,49,0,10,False,False
+21,Charles H. Dyson School of Applied Economics and Management,R.F. Smith School of Chemical and Biomolecular Engineering,0.2857142857142857,1,350,1,0.24937655860349128,10,35,0,1,True,False
+22,Ashley School of Global Development and the Environment,Earth and Atmospheric Sciences,0.2849002849002849,6,2106,3,0.7481296758104738,54,39,0,6,False,False
+23,Computational Biology,Psychology,0.2840909090909091,3,1056,1,0.24937655860349128,16,66,0,8,False,False
+24,Chemistry and Chemical Biology,School of Electrical and Computer Engineering,0.27829313543599254,6,2156,1,0.24937655860349128,44,49,0,7,False,False
+25,Meinig School of Biomedical Engineering,Physics,0.2777777777777778,7,2520,2,0.49875311720698257,35,72,0,10,False,False
+26,Ashley School of Global Development and the Environment,Neurobiology and Behavior,0.2724795640326975,5,1835,1,0.24937655860349128,54,34,1,5,False,False
+27,Ashley School of Global Development and the Environment,School of Civil and Environmental Engineering,0.27233115468409586,5,1836,3,0.7481296758104738,54,34,0,5,False,False
+28,Computational Biology,Food Science,0.2717391304347826,1,368,1,0.24937655860349128,16,23,0,1,True,False
+29,Bowers College of Computing and Information Science,Nutritional Sciences,0.2704326923076923,9,3328,1,0.24937655860349128,128,26,0,4,False,False
+30,Molecular Biology and Genetics,Weill Cornell Medicine,0.26799703141749814,65,24254,32,7.980049875311721,55,441,1,93,False,False
+31,Chemistry and Chemical Biology,School of Civil and Environmental Engineering,0.267379679144385,4,1496,2,0.49875311720698257,44,34,0,4,False,False
+32,Communication,Physics,0.2670940170940171,5,1872,1,0.24937655860349128,26,72,0,6,False,False
+33,Food Science,School of Electrical and Computer Engineering,0.26619343389529726,3,1127,2,0.49875311720698257,23,49,0,3,False,False
+34,Ashley School of Global Development and the Environment,Economics,0.2621002970470033,15,5723,4,0.9975062344139651,54,106,1,18,False,False
+35,Nutritional Sciences,Weill Cornell Medicine,0.2616431187859759,30,11466,10,2.493765586034913,26,441,0,20,False,False
+36,Mathematics,Physics,0.2614806340905377,16,6119,2,0.49875311720698257,85,72,1,79,False,False
+37,Asian Studies,Ecology and Evolutionary Biology,0.26041666666666663,4,1536,2,0.49875311720698257,32,48,0,10,False,False
+38,Earth and Atmospheric Sciences,Landscape Architecture,0.2564102564102564,1,390,1,0.24937655860349128,39,10,0,1,True,False
+39,Economics,School of Operations Research and Information Engineering,0.25316455696202533,11,4345,3,0.7481296758104738,106,41,1,24,False,False
+40,Ecology and Evolutionary Biology,Psychology,0.25252525252525254,8,3168,3,0.7481296758104738,48,66,0,8,False,False
+41,Computational Biology,Department of Entomology,0.25,1,400,1,0.24937655860349128,16,25,0,1,True,False
+42,Astronomy,Communication,0.24813895781637718,2,806,1,0.24937655860349128,31,26,0,2,True,False
+43,Ecology and Evolutionary Biology,School of Civil and Environmental Engineering,0.24509803921568626,4,1632,3,0.7481296758104738,48,34,0,8,False,False
+44,Biological and Environmental Engineering,School of Electrical and Computer Engineering,0.24489795918367346,3,1225,3,0.7481296758104738,25,49,0,3,False,False
+45,Bowers College of Computing and Information Science,Ecology and Evolutionary Biology,0.244140625,15,6144,4,0.9975062344139651,128,48,0,19,False,False
+46,Neurobiology and Behavior,School of Electrical and Computer Engineering,0.24009603841536614,4,1666,2,0.49875311720698257,34,49,0,3,False,False
+47,Bowers College of Computing and Information Science,Sibley School of Mechanical and Aerospace Engineering,0.23915816326530612,15,6272,6,1.4962593516209477,128,49,0,29,False,False
+48,School of Civil and Environmental Engineering,Science and Technology Studies,0.2352941176470588,2,850,1,0.24937655860349128,34,25,0,2,True,False
+49,Meinig School of Biomedical Engineering,Sibley School of Mechanical and Aerospace Engineering,0.23323615160349853,4,1715,4,0.9975062344139651,35,49,0,4,False,False
+50,Microbiology,Physics,0.23148148148148145,2,864,1,0.24937655860349128,12,72,0,4,True,False
+51,R.F. Smith School of Chemical and Biomolecular Engineering,Science and Technology Studies,0.2285714285714286,2,875,1,0.24937655860349128,35,25,0,1,True,False
+52,Communication,School of Civil and Environmental Engineering,0.22624434389140274,2,884,1,0.24937655860349128,26,34,0,2,True,False
+53,Ashley School of Global Development and the Environment,Sociology,0.2222222222222222,3,1350,2,0.49875311720698257,54,25,0,3,False,False
+54,Computational Biology,Mathematics,0.22058823529411764,3,1360,1,0.24937655860349128,16,85,0,4,False,False
+55,Meinig School of Biomedical Engineering,Music,0.21978021978021978,2,910,1,0.24937655860349128,35,26,0,1,True,False
+56,Biological and Environmental Engineering,Molecular Biology and Genetics,0.2181818181818182,3,1375,1,0.24937655860349128,25,55,0,8,False,False
+57,Bowers College of Computing and Information Science,Physics,0.21708455443395203,20,9213,3,0.7481296758104738,128,72,2,22,False,False
+58,Food Science,School of Operations Research and Information Engineering,0.2120890774125133,2,943,2,0.49875311720698257,23,41,0,2,True,False
+59,Charles H. Dyson School of Applied Economics and Management,Sibley School of Mechanical and Aerospace Engineering,0.20408163265306123,1,490,1,0.24937655860349128,10,49,0,1,True,False
+60,Animal Science,Biological and Environmental Engineering,0.19047619047619047,1,525,1,0.24937655860349128,21,25,0,1,True,False
+61,Animal Science,Department of Entomology,0.19047619047619047,1,525,1,0.24937655860349128,21,25,0,1,True,False
+62,Engineering Management Program,Weill Cornell Medicine,0.1889644746787604,5,2646,2,0.49875311720698257,6,441,0,21,False,False
+63,Bowers College of Computing and Information Science,Sociology,0.1876759461995621,6,3197,1,0.24937655860349128,128,25,2,17,False,False
+64,Animal Science,Bowers College of Computing and Information Science,0.18601190476190474,5,2688,3,0.7481296758104738,21,128,0,3,False,False
+65,Bowers College of Computing and Information Science,Molecular Biology and Genetics,0.1846590909090909,13,7040,2,0.49875311720698257,128,55,0,15,False,False
+66,Department of Entomology,Psychology,0.18181818181818182,3,1650,1,0.24937655860349128,25,66,0,2,False,False
+67,Comparative Literature,Government,0.18148820326678766,4,2204,2,0.49875311720698257,38,58,0,4,False,False
+68,Communication,Economics,0.18142235123367198,5,2756,3,0.7481296758104738,26,106,0,17,False,False
+69,R.F. Smith School of Chemical and Biomolecular Engineering,Weill Cornell Medicine,0.18140589569160998,28,15435,10,2.493765586034913,35,441,0,32,False,False
+70,School of Civil and Environmental Engineering,School of Electrical and Computer Engineering,0.18007202881152462,3,1666,3,0.7481296758104738,34,49,0,3,False,False
+71,Computational Biology,Meinig School of Biomedical Engineering,0.17857142857142858,1,560,1,0.24937655860349128,16,35,0,1,True,False
+72,Computational Biology,R.F. Smith School of Chemical and Biomolecular Engineering,0.17857142857142858,1,560,1,0.24937655860349128,16,35,0,1,True,False
+73,Food Science,Sibley School of Mechanical and Aerospace Engineering,0.1774622892635315,2,1127,2,0.49875311720698257,23,49,0,2,True,False
+74,Molecular Biology and Genetics,School of Operations Research and Information Engineering,0.17738359201773835,4,2255,1,0.24937655860349128,55,41,0,8,False,False
+75,Earth and Atmospheric Sciences,Philosophy,0.17683465959328026,2,1131,1,0.24937655860349128,39,29,0,4,True,False
+76,Animal Science,Ashley School of Global Development and the Environment,0.1763668430335097,2,1134,1,0.24937655860349128,21,54,0,2,True,False
+77,Charles H. Dyson School of Applied Economics and Management,Government,0.1724137931034483,1,580,1,0.24937655860349128,10,58,0,1,True,False
+78,Microbiology,Sibley School of Mechanical and Aerospace Engineering,0.17006802721088435,1,588,1,0.24937655860349128,12,49,0,1,True,False
+79,Bowers College of Computing and Information Science,Food Science,0.16983695652173914,5,2944,2,0.49875311720698257,128,23,0,30,False,False
+80,Physics,School of Operations Research and Information Engineering,0.16937669376693767,5,2952,3,0.7481296758104738,72,41,0,4,False,False
+81,School of Civil and Environmental Engineering,School of Integrative Plant Science,0.16927634363097757,8,4726,4,0.9975062344139651,34,139,0,8,False,False
+82,Mathematics,Sibley School of Mechanical and Aerospace Engineering,0.16806722689075632,7,4165,1,0.24937655860349128,85,49,0,24,False,False
+83,Molecular Biology and Genetics,Psychology,0.1652892561983471,6,3630,1,0.24937655860349128,55,66,0,3,False,False
+84,German Studies,Government,0.16501650165016502,2,1212,1,0.24937655860349128,21,58,3,3,True,False
+85,Economics,Food Science,0.16406890894175555,4,2438,1,0.24937655860349128,106,23,0,5,False,False
+86,Physics,School of Civil and Environmental Engineering,0.16339869281045752,4,2448,1,0.24937655860349128,72,34,0,4,False,False
+87,Department of Entomology,Sibley School of Mechanical and Aerospace Engineering,0.163265306122449,2,1225,2,0.49875311720698257,25,49,0,2,True,False
+88,Bowers College of Computing and Information Science,School of Civil and Environmental Engineering,0.1608455882352941,7,4352,2,0.49875311720698257,128,34,0,7,False,False
+89,Computational Biology,Earth and Atmospheric Sciences,0.16025641025641024,1,624,1,0.24937655860349128,16,39,0,1,True,False
+90,Food Science,Molecular Biology and Genetics,0.15810276679841898,2,1265,2,0.49875311720698257,23,55,0,2,True,False
+91,Bowers College of Computing and Information Science,Weill Cornell Medicine,0.15767002675075734,89,56447,16,3.9900249376558605,128,441,1,88,False,False
+92,Astronomy,School of Operations Research and Information Engineering,0.15735641227380015,2,1271,1,0.24937655860349128,31,41,0,1,True,False
+93,Communication,Sibley School of Mechanical and Aerospace Engineering,0.15698587127158556,2,1274,2,0.49875311720698257,26,49,0,2,True,False
+94,Bowers College of Computing and Information Science,Department of Entomology,0.15625,5,3200,2,0.49875311720698257,128,25,0,4,False,False
+95,Molecular Biology and Genetics,R.F. Smith School of Chemical and Biomolecular Engineering,0.15584415584415584,3,1925,2,0.49875311720698257,55,35,0,6,False,False
+96,Chemistry and Chemical Biology,Weill Cornell Medicine,0.15460729746444032,30,19404,17,4.239401496259352,44,441,0,34,False,False
+97,Economics,Sociology,0.1509433962264151,4,2650,1,0.24937655860349128,106,25,0,4,False,False
+98,School of Operations Research and Information Engineering,Weill Cornell Medicine,0.14933628318584072,27,18080,4,0.9975062344139651,41,441,1,41,False,False
+99,School of Operations Research and Information Engineering,Sibley School of Mechanical and Aerospace Engineering,0.14932802389248384,3,2009,1,0.24937655860349128,41,49,0,4,False,False
+100,Communication,Nutritional Sciences,0.14792899408284024,1,676,1,0.24937655860349128,26,26,0,1,True,False
+101,Chemistry and Chemical Biology,School of Integrative Plant Science,0.1471550032701112,9,6116,3,0.7481296758104738,44,139,0,11,False,False
+102,Mathematics,School of Operations Research and Information Engineering,0.1434720229555237,5,3485,4,0.9975062344139651,85,41,0,11,False,False
+103,Ashley School of Global Development and the Environment,Psychology,0.14029180695847362,5,3564,3,0.7481296758104738,54,66,0,4,False,False
+104,Bowers College of Computing and Information Science,Economics,0.14004569912287168,19,13567,4,0.9975062344139651,128,106,1,25,False,False
+105,Classics,Ecology and Evolutionary Biology,0.1388888888888889,2,1440,1,0.24937655860349128,30,48,0,1,True,False
+106,Africana Studies and Research Center,Department of Materials Science and Engineering,0.1388888888888889,1,720,1,0.24937655860349128,30,24,0,1,True,False
+107,Landscape Architecture,Physics,0.1388888888888889,1,720,1,0.24937655860349128,10,72,0,1,True,False
+108,Physics,Systems Engineering Program,0.1388888888888889,1,720,1,0.24937655860349128,72,10,0,1,True,False
+109,Government,Science and Technology Studies,0.13793103448275862,2,1450,1,0.24937655860349128,58,25,0,3,True,False
+110,Literatures in English,Romance Studies,0.13434841021047916,3,2233,1,0.24937655860349128,52,43,2,3,False,False
+111,Chemistry and Chemical Biology,Neurobiology and Behavior,0.1336898395721925,2,1496,1,0.24937655860349128,44,34,0,4,True,False
+112,Bowers College of Computing and Information Science,Education,0.13020833333333331,1,768,1,0.24937655860349128,128,6,0,1,True,False
+113,Astronomy,Sociology,0.12903225806451613,1,775,1,0.24937655860349128,31,25,0,1,True,False
+114,Ecology and Evolutionary Biology,School of Electrical and Computer Engineering,0.12755102040816327,3,2352,1,0.24937655860349128,48,49,0,1,False,False
+115,Molecular Biology and Genetics,Physics,0.12626262626262627,5,3960,4,0.9975062344139651,55,72,0,10,False,False
+116,School of Applied and Engineering Physics,School of Integrative Plant Science,0.12511729746637473,4,3197,3,0.7481296758104738,23,139,0,4,False,False
+117,Asian Studies,History,0.12414649286157665,2,1611,1,0.24937655860349128,32,51,6,2,True,False
+118,Bowers College of Computing and Information Science,School of Integrative Plant Science,0.12365107913669064,22,17792,7,1.745635910224439,128,139,0,16,False,False
+119,Education,School of Integrative Plant Science,0.1199040767386091,1,834,1,0.24937655860349128,6,139,0,1,True,False
+120,Bowers College of Computing and Information Science,Mathematics,0.11949627723136318,13,10879,7,1.745635910224439,128,85,1,30,False,False
+121,Ecology and Evolutionary Biology,R.F. Smith School of Chemical and Biomolecular Engineering,0.11904761904761905,2,1680,1,0.24937655860349128,48,35,0,1,True,False
+122,Bowers College of Computing and Information Science,Psychology,0.11838522552385462,10,8447,2,0.49875311720698257,128,66,1,43,False,False
+123,Computational Biology,Economics,0.1179245283018868,2,1696,1,0.24937655860349128,16,106,0,3,True,False
+124,Chemistry and Chemical Biology,Earth and Atmospheric Sciences,0.11655011655011654,2,1716,1,0.24937655860349128,44,39,0,1,True,False
+125,Nutritional Sciences,Psychology,0.11655011655011654,2,1716,1,0.24937655860349128,26,66,0,3,True,False
+126,Economics,Psychology,0.11435105774728416,8,6996,2,0.49875311720698257,106,66,0,8,False,False
+127,Communication,Neurobiology and Behavior,0.11312217194570137,1,884,1,0.24937655860349128,26,34,0,1,True,False
+128,Bowers College of Computing and Information Science,R.F. Smith School of Chemical and Biomolecular Engineering,0.11160714285714285,5,4480,2,0.49875311720698257,128,35,0,3,False,False
+129,Department of Entomology,Physics,0.1111111111111111,2,1800,1,0.24937655860349128,25,72,0,3,True,False
+130,Physics,Sociology,0.1111111111111111,2,1800,2,0.49875311720698257,72,25,0,2,True,False
+131,Psychology,School of Operations Research and Information Engineering,0.11086474501108648,3,2706,1,0.24937655860349128,66,41,0,8,False,False
+132,Communication,School of Integrative Plant Science,0.11068068622025456,4,3614,2,0.49875311720698257,26,139,0,3,False,False
+133,Nutritional Sciences,School of Integrative Plant Science,0.11068068622025456,4,3614,2,0.49875311720698257,26,139,0,4,False,False
+134,Economics,Physics,0.10482180293501049,8,7632,1,0.24937655860349128,106,72,0,91,False,False
+135,School of Electrical and Computer Engineering,School of Operations Research and Information Engineering,0.09955201592832255,2,2009,1,0.24937655860349128,49,41,0,3,True,False
+136,Chemistry and Chemical Biology,Food Science,0.09881422924901186,1,1012,1,0.24937655860349128,44,23,0,1,True,False
+137,Bowers College of Computing and Information Science,Department of Materials Science and Engineering,0.09765625,3,3072,1,0.24937655860349128,128,24,0,6,False,False
+138,Chemistry and Chemical Biology,Ecology and Evolutionary Biology,0.0946969696969697,2,2112,2,0.49875311720698257,44,48,0,2,True,False
+139,Biological and Environmental Engineering,Bowers College of Computing and Information Science,0.09375,3,3200,2,0.49875311720698257,25,128,0,2,False,False
+140,Astronomy,R.F. Smith School of Chemical and Biomolecular Engineering,0.09216589861751152,1,1085,1,0.24937655860349128,31,35,0,1,True,False
+141,Chemistry and Chemical Biology,Science and Technology Studies,0.09090909090909091,1,1100,1,0.24937655860349128,44,25,0,1,True,False
+142,Asian Studies,School of Integrative Plant Science,0.08992805755395684,4,4448,1,0.24937655860349128,32,139,0,5,False,False
+143,Bowers College of Computing and Information Science,Chemistry and Chemical Biology,0.08877840909090909,5,5632,3,0.7481296758104738,128,44,0,9,False,False
+144,School of Integrative Plant Science,Sibley School of Mechanical and Aerospace Engineering,0.08809279107326384,6,6811,3,0.7481296758104738,139,49,0,8,False,False
+145,Computational Biology,Physics,0.08680555555555555,1,1152,1,0.24937655860349128,16,72,0,1,True,False
+146,Animal Science,Molecular Biology and Genetics,0.08658008658008658,1,1155,1,0.24937655860349128,21,55,0,1,True,False
+147,Africana Studies and Research Center,Earth and Atmospheric Sciences,0.08547008547008547,1,1170,1,0.24937655860349128,30,39,0,1,True,False
+148,Meinig School of Biomedical Engineering,School of Integrative Plant Science,0.08221993833504625,4,4865,2,0.49875311720698257,35,139,0,4,False,False
+149,Ashley School of Global Development and the Environment,Food Science,0.08051529790660225,1,1242,1,0.24937655860349128,54,23,0,1,True,False
+150,Ecology and Evolutionary Biology,Weill Cornell Medicine,0.08030990173847317,17,21168,8,1.9950124688279303,48,441,0,22,False,False
+151,Performing and Media Arts,Psychology,0.07974481658692185,1,1254,1,0.24937655860349128,19,66,0,1,True,False
+152,Africana Studies and Research Center,Chemistry and Chemical Biology,0.07575757575757576,1,1320,1,0.24937655860349128,30,44,0,1,True,False
+153,Astronomy,Bowers College of Computing and Information Science,0.07560483870967742,3,3968,2,0.49875311720698257,31,128,0,2,False,False
+154,Ashley School of Global Development and the Environment,Sibley School of Mechanical and Aerospace Engineering,0.07558578987150416,2,2646,1,0.24937655860349128,54,49,0,2,True,False
+155,Economics,School of Integrative Plant Science,0.07465725532781323,11,14734,2,0.49875311720698257,106,139,0,12,False,False
+156,Bowers College of Computing and Information Science,Romance Studies,0.07267441860465117,4,5504,1,0.24937655860349128,128,43,0,2,False,False
+157,Earth and Atmospheric Sciences,Economics,0.07256894049346879,3,4134,2,0.49875311720698257,39,106,0,3,False,False
+158,Sociology,Weill Cornell Medicine,0.07256235827664399,8,11025,2,0.49875311720698257,25,441,0,7,False,False
+159,Ecology and Evolutionary Biology,Philosophy,0.07183908045977011,1,1392,1,0.24937655860349128,48,29,0,1,True,False
+160,Physics,School of Integrative Plant Science,0.06994404476418865,7,10008,1,0.24937655860349128,72,139,0,13,False,False
+161,Mathematics,School of Civil and Environmental Engineering,0.06920415224913494,2,2890,2,0.49875311720698257,85,34,0,2,True,False
+162,Food Science,Weill Cornell Medicine,0.06901311249137336,7,10143,5,1.2468827930174564,23,441,0,8,False,False
+163,School of Applied and Engineering Physics,Weill Cornell Medicine,0.06901311249137336,7,10143,3,0.7481296758104738,23,441,0,12,False,False
+164,Psychology,Weill Cornell Medicine,0.06871435442864014,20,29106,6,1.4962593516209477,66,441,0,13,False,False
+165,Ashley School of Global Development and the Environment,Government,0.06385696040868455,2,3132,1,0.24937655860349128,54,58,0,3,True,False
+166,Department of Entomology,Weill Cornell Medicine,0.06349206349206349,7,11025,3,0.7481296758104738,25,441,0,3,False,False
+167,Neurobiology and Behavior,School of Integrative Plant Science,0.06349206349206349,3,4725,2,0.49875311720698257,34,139,1,6,False,False
+168,Africana Studies and Research Center,Ashley School of Global Development and the Environment,0.06172839506172839,1,1620,1,0.24937655860349128,30,54,0,1,True,False
+169,Psychology,Science and Technology Studies,0.06060606060606061,1,1650,1,0.24937655860349128,66,25,0,1,True,False
+170,Food Science,Physics,0.06038647342995169,1,1656,1,0.24937655860349128,23,72,0,1,True,False
+171,Ecology and Evolutionary Biology,Meinig School of Biomedical Engineering,0.05952380952380953,1,1680,1,0.24937655860349128,48,35,0,1,True,False
+172,Ecology and Evolutionary Biology,Economics,0.0589622641509434,3,5088,2,0.49875311720698257,48,106,0,4,False,False
+173,School of Electrical and Computer Engineering,School of Integrative Plant Science,0.05872852738217589,4,6811,2,0.49875311720698257,49,139,0,6,False,False
+174,Astronomy,Molecular Biology and Genetics,0.05865102639296188,1,1705,1,0.24937655860349128,31,55,0,1,True,False
+175,Anthropology,Ashley School of Global Development and the Environment,0.054466230936819175,1,1836,1,0.24937655860349128,34,54,0,1,True,False
+176,Sibley School of Mechanical and Aerospace Engineering,Weill Cornell Medicine,0.04627701420704337,10,21609,2,0.49875311720698257,49,441,0,23,False,False
+177,Animal Science,Economics,0.04492362982929021,1,2226,1,0.24937655860349128,21,106,0,1,True,False
+178,Physics,Weill Cornell Medicine,0.04409309942993921,14,31751,5,1.2468827930174564,72,441,1,23,False,False
+179,Asian Studies,Physics,0.043402777777777776,1,2304,1,0.24937655860349128,32,72,0,1,True,False
+180,Mathematics,Molecular Biology and Genetics,0.0427807486631016,2,4675,2,0.49875311720698257,85,55,0,2,True,False
+181,History,School of Integrative Plant Science,0.04231908590774439,3,7089,1,0.24937655860349128,51,139,0,1,False,False
+182,Government,Romance Studies,0.040096230954290296,1,2494,1,0.24937655860349128,58,43,0,1,True,False
+183,Economics,Sibley School of Mechanical and Aerospace Engineering,0.03850596842510589,2,5194,1,0.24937655860349128,106,49,0,3,True,False
+184,Performing and Media Arts,School of Integrative Plant Science,0.03786444528587656,1,2641,1,0.24937655860349128,19,139,0,1,True,False
+185,Department of Materials Science and Engineering,Weill Cornell Medicine,0.03779289493575208,4,10584,4,0.9975062344139651,24,441,0,4,False,False
+186,School of Integrative Plant Science,Weill Cornell Medicine,0.03752100360527904,23,61299,9,2.2443890274314215,139,441,0,24,False,False
+187,Science and Technology Studies,Weill Cornell Medicine,0.036281179138321996,4,11025,1,0.24937655860349128,25,441,0,1,False,False
+188,School of Integrative Plant Science,School of Operations Research and Information Engineering,0.035093876118617306,2,5699,1,0.24937655860349128,139,41,0,2,True,False
+189,Communication,Weill Cornell Medicine,0.034885749171463455,4,11466,3,0.7481296758104738,26,441,0,3,False,False
+190,Economics,Weill Cornell Medicine,0.034227527488983014,16,46746,8,1.9950124688279303,106,441,0,13,False,False
+191,Economics,Government,0.03253090435914119,2,6148,1,0.24937655860349128,106,58,0,1,True,False
+192,Earth and Atmospheric Sciences,Mathematics,0.030165912518853696,1,3315,1,0.24937655860349128,39,85,0,1,True,False
+193,Asian Studies,Weill Cornell Medicine,0.02834467120181406,4,14112,1,0.24937655860349128,32,441,0,1,False,False
+194,Biological and Environmental Engineering,Weill Cornell Medicine,0.027210884353741496,3,11025,1,0.24937655860349128,25,441,0,5,False,False
+195,Bowers College of Computing and Information Science,Philosophy,0.02693965517241379,1,3712,1,0.24937655860349128,128,29,0,1,True,False
+196,Chemistry and Chemical Biology,Mathematics,0.026737967914438502,1,3740,1,0.24937655860349128,44,85,0,1,True,False
+197,Bowers College of Computing and Information Science,Linguistics,0.026041666666666668,1,3840,1,0.24937655860349128,128,30,0,1,True,False
+198,Ecology and Evolutionary Biology,Mathematics,0.024509803921568627,1,4080,1,0.24937655860349128,48,85,0,1,True,False
+199,Mathematics,School of Electrical and Computer Engineering,0.024009603841536616,1,4165,1,0.24937655860349128,85,49,0,1,True,False
+200,Astronomy,School of Integrative Plant Science,0.023207240659085637,1,4309,1,0.24937655860349128,31,139,0,1,True,False
+201,School of Electrical and Computer Engineering,Weill Cornell Medicine,0.023139577934098484,5,21608,2,0.49875311720698257,49,441,1,14,False,False
+202,Bowers College of Computing and Information Science,Neurobiology and Behavior,0.022977941176470586,1,4352,1,0.24937655860349128,128,34,0,1,True,False
+203,Mathematics,Weill Cornell Medicine,0.02134187008136588,8,37485,4,0.9975062344139651,85,441,0,18,False,False
+204,Anthropology,School of Integrative Plant Science,0.021159542953872196,1,4726,1,0.24937655860349128,34,139,0,1,True,False
+205,Neurobiology and Behavior,Weill Cornell Medicine,0.020008003201280513,3,14994,2,0.49875311720698257,34,441,0,3,False,False
+206,Mathematics,Psychology,0.017825311942959002,1,5610,1,0.24937655860349128,85,66,0,1,True,False
+207,Economics,Molecular Biology and Genetics,0.01715265866209262,1,5830,1,0.24937655860349128,106,55,0,1,True,False
+208,Earth and Atmospheric Sciences,Weill Cornell Medicine,0.011628583057154486,2,17199,2,0.49875311720698257,39,441,0,2,True,False
+209,German Studies,Weill Cornell Medicine,0.010797969981643452,1,9261,1,0.24937655860349128,21,441,0,1,True,False
+210,Music,Weill Cornell Medicine,0.008721437292865864,1,11466,1,0.24937655860349128,26,441,0,1,True,False
+211,Mathematics,School of Integrative Plant Science,0.008463817181548879,1,11815,1,0.24937655860349128,85,139,0,1,True,False
