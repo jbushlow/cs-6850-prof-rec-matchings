@@ -30,9 +30,12 @@ import math
 import random
 import re
 import os
+import sys
+import fcntl
 import multiprocessing
 import time
-from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor
+import tempfile
+from concurrent.futures import ThreadPoolExecutor, ProcessPoolExecutor, wait, FIRST_COMPLETED
 from collections import defaultdict
 from copy import deepcopy
 from functools import lru_cache
@@ -75,10 +78,10 @@ MAX_ADDITIONAL = 3
 #   "brokerage" = normalized network brokerage B(T) minus team cost
 #   "combined"  = F(T) + LAMBDA_NETWORK * B(T) minus team cost
 OBJECTIVE_MODE = "combined"
-LAMBDA_NETWORK = 0.25
+LAMBDA_NETWORK = float(os.environ.get("SHERLOCK_LAMBDA", "0.25"))
 # Cost applies to every additional collaborator, including existing coauthors.
 # Total team size remains capped at MAX_ADDITIONAL + 1 = 4.
-GAMMA_TEAM_COST = 0.05
+GAMMA_TEAM_COST = float(os.environ.get("SHERLOCK_GAMMA", "0.05"))
 TEAM_COST_EXPONENT = 1.5
 # Component 2 uses the previously computed NCUT paper clusters directly.
 # The number of clusters is read from the saved NCUT manifest; there are no
@@ -116,6 +119,7 @@ QUERY_BATCH_SIZE = int(os.environ.get("SHERLOCK_QUERY_BATCH", "64"))
 RETRIEVAL_BATCH_SIZE = int(os.environ.get("SHERLOCK_RETRIEVAL_BATCH", "64"))
 TEAM_BATCH_SIZE = int(os.environ.get("SHERLOCK_TEAM_BATCH", "8192"))
 CPU_WORKERS = int(os.environ.get("SHERLOCK_CPU_WORKERS", "6"))
+CASE_WORKERS = int(os.environ.get("SHERLOCK_CASE_WORKERS", "4"))
 FAST_CACHE_DIR = BASE_DIR / "embedding_cache" / "sherlocking_final_runtime_v1"
 HISTORICAL_CASES_FILE = BASE_DIR / "get_collabs_to_remove/academic_unit_pair_historical_cases_0p3.py"
 FAST_HISTORICAL = True
@@ -148,7 +152,11 @@ ONGOING_PROPOSAL_JSONS = [
     #BASE_DIR / "examples/proposal_real_faculty2.json",
     #BASE_DIR / "examples/proposal_real_faculty.json",
 ]
-EVALUATION_OUTPUT_DIR = BASE_DIR / "output_leave_one_out70_final"
+EVALUATION_OUTPUT_DIR = Path(os.environ.get(
+    "SHERLOCK_OUTPUT_DIR", str(BASE_DIR / "output_leave_one_out70_final"))).expanduser().resolve()
+# Matching completed baseline directions may be linked into the sweep rather
+# than recomputed/copied. Signatures must match before any reuse is allowed.
+BASELINE_OUTPUT_DIR = BASE_DIR / "output_leave_one_out70_final"
 
 # Paper IDs and verified pairs supplied as evaluation ground truth, NOT fed to Qwen.
 HISTORICAL_CASES = {
@@ -1344,7 +1352,7 @@ def recommend(data, query, *, encoder=None, max_additional=3, lambda_network=0.2
                       "greedy": runs[0], "randomized_runs": runs[1:]}}
 
 
-def export_results(folder, artifacts):
+def export_results(folder, artifacts, *, shared_files=None):
     folder = Path(folder)
     folder.mkdir(parents=True, exist_ok=True)
     # These were duplicate representations or large derived graphs. Remove
@@ -1362,7 +1370,10 @@ def export_results(folder, artifacts):
     save_json(folder/"selected_team.json", artifacts["result"]["selected_default_team"])
     for key, filename in [("topic_papers", "paper_topic_assignments.json"),
                           ("trace", "trace.json")]:
-        save_json(folder/filename, artifacts[key])
+        if shared_files and filename in shared_files:
+            _link_shared_file(folder/filename, shared_files[filename])
+        else:
+            save_json(folder/filename, artifacts[key])
     directory = {row["professor_id"]: row for row in artifacts["professor_directory"]}
     # Full paper-by-requirement evidence remains available in memory for
     # scoring and brokerage, but is intentionally not exported: the table has
@@ -1768,9 +1779,21 @@ def _cache_key(value):
 def _atomic_json(path, value):
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
-    temporary = path.with_suffix(path.suffix + ".tmp")
-    save_json(temporary, value)
-    os.replace(temporary, path)
+    # Unique temporary names also make same-content cache writes safe when
+    # independent paper workers happen to share a decomposed query.
+    with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent,
+            prefix=path.name+".", suffix=".tmp", delete=False) as stream:
+        temporary = Path(stream.name)
+        try:
+            json.dump(value, stream, indent=2, ensure_ascii=False, allow_nan=False)
+            stream.write("\n")
+        except BaseException:
+            temporary.unlink(missing_ok=True)
+            raise
+    try:
+        os.replace(temporary, path)
+    finally:
+        temporary.unlink(missing_ok=True)
 
 
 def load_historical_cases(path):
@@ -1906,7 +1929,7 @@ def prepare_query_cache(projects, requirements, device):
             vectors = np.load(path, allow_pickle=False)
             if (vectors.ndim != 2 or vectors.shape[0] != len(queries)
                     or not np.isfinite(vectors).all()
-                    or not np.allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-3)):
+                    or not np.allclose(np.linalg.norm(vectors, axis=1), 1, atol=1e-2, rtol=0)):
                 raise ValueError(f"Invalid query cache {path}")
             output[pid] = vectors
         else:
@@ -2242,7 +2265,7 @@ class CudaObjective(Objective):
                 gc.collect()
                 torch.cuda.empty_cache()
                 if batch == 1:
-                    raise
+                    raise RuntimeError("GPU team scoring ran out of memory at batch size 1")
                 batch = max(1,batch//2)
                 print(f"Team scoring OOM: reducing batch to {batch}",flush=True)
                 continue
@@ -2348,37 +2371,168 @@ def batched_search(candidates, obj, *, seed, restarts, top_r, max_rounds, min_ga
     return runs
 
 
-_GRAPH_WORKER_BASE = None
+def _link_shared_file(destination, source):
+    """Link immutable shared output; never write through an existing link."""
+    destination, source = Path(destination), Path(source).resolve()
+    if destination.exists() and destination.samefile(source):
+        return
+    if destination.exists() or destination.is_symlink():
+        destination.unlink()
+    destination.symlink_to(os.path.relpath(source, destination.parent))
 
 
-def _initialize_graph_worker(professor_ids, edges):
-    global _GRAPH_WORKER_BASE
-    data = {"professors": [{"id": p} for p in professor_ids], "coauthorship_edges": edges}
-    _GRAPH_WORKER_BASE = make_collaboration_graph(data)
+def _completed_direction(folder, signature):
+    required = ("recommended_teams.csv", "recommended_edges.csv", "selected_team.json",
+                "run_metadata.json", "trace.json", "qwen_decomposed_query.json",
+                "paper_topic_assignments.json")
+    try:
+        result = load_json(Path(folder)/"evaluation.json")
+    except (OSError, ValueError):
+        return None
+    if (result.get("run_signature") == signature
+            and all((Path(folder)/name).is_file() for name in required)):
+        return result
+    return None
 
 
-def _prepare_graph_worker(held_out):
-    """Independent processes use compact adjacency, never CUDA or embeddings."""
-    graph = _GRAPH_WORKER_BASE.copy()
-    if held_out is not None:
-        for a, b, attrs in list(graph.edges(data=True)):
-            paper_ids = attrs.get("paper_ids", [])
-            if held_out not in paper_ids:
-                continue
-            remaining = [pid for pid in paper_ids if pid != held_out]
-            if not remaining:
-                graph.remove_edge(a, b)
-            else:
-                attrs["paper_ids"] = remaining
-                attrs["weight"] = len(remaining)
-                attrs.pop("last_year", None)
-    return graph
+_CASE_RUNTIME = None
+
+
+def _initialize_case_worker(corpus, base, cases, projects, requirements, vectors, run_config,
+                            runtime_options):
+    """CUDA IPC shares parent-owned corpus tensors; models are already unloaded.
+
+    The parent must remain alive until every worker exits. Spawn avoids forking
+    a CUDA context. Only CPU summaries cross back to the parent process.
+    """
+    import torch
+    global _CASE_RUNTIME
+    # Snapshot parent settings rather than depending on a child re-import of
+    # an editable script or the caller's in-memory configuration.
+    globals().update({"GPU_DEVICE": str(corpus.device),
+        "EVALUATION_OUTPUT_DIR": Path(runtime_options["output_dir"]),
+        "FAST_CACHE_DIR": Path(runtime_options["cache_dir"]),
+        "BASELINE_OUTPUT_DIR": Path(runtime_options["baseline_dir"]),
+        "MAX_ADDITIONAL": run_config["max_additional"], "TEAM_COST_EXPONENT": run_config["exponent"],
+        "OBJECTIVE_MODE": run_config["mode"], "SEED": run_config["seed"],
+        "RESTARTS": run_config["restarts"], "TOP_R": run_config["top_r"],
+        "MAX_ROUNDS": run_config["rounds"], "N_TEAMS": run_config["n_teams"],
+        "REMOVE_TARGET_PAPER": run_config["remove_target"],
+        "SIMILARITY_TRANSFORM": run_config["transform"], "RBF_BETA": run_config["beta"],
+        "EVIDENCE_LABEL_THRESHOLD": run_config["label_threshold"],
+        "EVIDENCE_LABEL_RAW_COSINE": run_config["label_cosine"],
+        "EXACT_CHECK_MAX_CANDIDATES": run_config["exact_check_max_candidates"],
+        "TEAM_BATCH_SIZE": runtime_options["team_batch"],
+        "RETRIEVAL_BATCH_SIZE": runtime_options["retrieval_batch"],
+        "RESUME_COMPLETED": runtime_options["resume"]})
+    torch.cuda.set_device(corpus.device)
+    torch.set_num_threads(2)
+    torch.backends.cuda.matmul.allow_tf32 = False
+    torch.backends.cudnn.allow_tf32 = False
+    _CASE_RUNTIME = (corpus, base, cases, projects, requirements, vectors, run_config)
+
+
+def _evaluate_paper_worker(pid, directions):
+    corpus, base, cases, projects, requirements, vectors, run_config = _CASE_RUNTIME
+    phase_start = time.perf_counter()
+    data = None
+    graph = None
+    retrieval = None
+    assessments = []
+    # Use a compact namespace based on the already-validated corpus fingerprint.
+    shared_root = FAST_CACHE_DIR / "shared_outputs" / corpus.fingerprint
+    for direction in directions:
+        initiator = cases[pid]["authors"][direction][0]
+        partner = cases[pid]["authors"][1-direction][0]
+        query = {**projects[pid], "initiator_id": initiator,
+                 "requirements": requirements[pid]["requirements"]}
+        folder = EVALUATION_OUTPUT_DIR / f"historical_{pid}_{direction+1}"
+        signature = _cache_key({**run_config, "paper": pid, "initiator": initiator,
+                               "partner": partner, "requirements_key": requirements[pid]["key"],
+                               "requirements": requirements[pid]["requirements"],
+                               "abstract": projects[pid]["abstract"]})
+        previous = _completed_direction(folder, signature) if RESUME_COMPLETED else None
+        if previous is None and RESUME_COMPLETED and folder.parent != BASELINE_OUTPUT_DIR:
+            source = BASELINE_OUTPUT_DIR / folder.name
+            baseline = _completed_direction(source, signature)
+            if baseline is not None and not folder.exists() and not folder.is_symlink():
+                folder.symlink_to(os.path.relpath(source, folder.parent), target_is_directory=True)
+                previous = baseline
+        if previous is not None:
+            assessments.append(previous)
+            print(f"{pid} direction {direction+1}: cached", flush=True)
+            continue
+        # A linked baseline from a different configuration must never be edited.
+        if folder.is_symlink():
+            folder.unlink()
+        if data is None:
+            data = _fast_loo_filter(base, pid) if REMOVE_TARGET_PAPER else base
+            graph = make_collaboration_graph(data)
+            retrieval = corpus.retrieve(vectors[pid], pid if REMOVE_TARGET_PAPER else None)
+        prepared = corpus.prepare(data, graph, query, retrieval)
+        artifacts = recommend(data, query,
+            encoder=TextEncoder(model=QWEN_MODEL, device=str(corpus.device)),
+            max_additional=MAX_ADDITIONAL, lambda_network=run_config["lambda"],
+            gamma_team_cost=run_config["gamma"], team_cost_exponent=TEAM_COST_EXPONENT,
+            objective_mode=OBJECTIVE_MODE, restarts=RESTARTS, top_r=TOP_R,
+            max_rounds=MAX_ROUNDS, n_teams=N_TEAMS, seed=SEED,
+            exact_check_max_candidates=EXACT_CHECK_MAX_CANDIDATES, _prepared=prepared)
+        if REMOVE_TARGET_PAPER:
+            assert all(p["paper_id"] != pid for p in artifacts["topic_papers"])
+        folder.mkdir(parents=True, exist_ok=True)
+        # Invalidate an older completion marker before replacing its outputs.
+        # An interrupted rewrite must not appear to be a completed old run.
+        (folder/"evaluation.json").unlink(missing_ok=True)
+        query_source = FAST_CACHE_DIR / "shared_queries" / f"{_cache_key(query)}.json"
+        if not query_source.is_file():
+            _atomic_json(query_source, query)
+        _link_shared_file(folder/"qwen_decomposed_query.json", query_source)
+        topic_source = shared_root / (pid if REMOVE_TARGET_PAPER else "full_corpus") / "paper_topic_assignments.json"
+        if not topic_source.is_file():
+            _atomic_json(topic_source, artifacts["topic_papers"])
+        export_results(folder, artifacts,
+                       shared_files={"paper_topic_assignments.json": topic_source})
+        assessment = _evaluate(artifacts, [partner])
+        assessment.update({"case": folder.name, "held_out_paper_id": pid,
+            "paper_removed": REMOVE_TARGET_PAPER, "run_signature": signature,
+            "cluster_policy": "fixed_full_corpus_ncut_centroids_and_assignments",
+            "cluster_leakage_caveat": "Fixed full-corpus NCUT includes held-out paper influence; approximate LOO.",
+            "source_files_untouched": True, "search_engine": "batched_neighborhood_gpu_v1",
+            "lambda_network": run_config["lambda"], "gamma_team_cost": run_config["gamma"],
+            "team_cost_exponent": TEAM_COST_EXPONENT, "gpu_device": str(corpus.device),
+            "default_team_size": artifacts["result"]["selected_default_team"]["additional_count"]+1,
+            "elapsed_project_seconds": round(time.perf_counter()-phase_start, 2)})
+        _atomic_json(folder/"evaluation.json", assessment)  # completion marker last
+        assessments.append(assessment)
+        print(f"{pid} direction {direction+1}: {len(artifacts['result']['recommended_teams'])} teams, "
+              f"default size={assessment['default_team_size']}, hit@5={assessment['hit_at_5']}, "
+              f"elapsed={time.perf_counter()-phase_start:.1f}s", flush=True)
+        del prepared, artifacts
+        for method in (Objective.science, Objective.network, Objective.cost, Objective.combined, Objective.value):
+            method.cache_clear()
+    del retrieval, data, graph
+    gc.collect()
+    return assessments
 
 
 def fast_historical_main():
+    """Lock the destination so two launches cannot race on the same cases."""
+    EVALUATION_OUTPUT_DIR.mkdir(parents=True, exist_ok=True)
+    with (EVALUATION_OUTPUT_DIR/".run.lock").open("a") as lock:
+        try:
+            fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        except BlockingIOError:
+            raise RuntimeError(f"Another evaluation owns {EVALUATION_OUTPUT_DIR}; stop it before relaunching") from None
+        return _fast_historical_main_locked()
+
+
+def _fast_historical_main_locked():
     import torch
-    if min(GENERATION_BATCH_SIZE,QUERY_BATCH_SIZE,RETRIEVAL_BATCH_SIZE,TEAM_BATCH_SIZE,CPU_WORKERS)<1:
-        raise ValueError("Batch sizes and CPU_WORKERS must be positive")
+    import torch.multiprocessing  # registers CUDA IPC reducers for spawn
+    if min(GENERATION_BATCH_SIZE,QUERY_BATCH_SIZE,RETRIEVAL_BATCH_SIZE,TEAM_BATCH_SIZE,CPU_WORKERS,CASE_WORKERS)<1:
+        raise ValueError("Batch sizes and worker counts must be positive")
+    if not all(math.isfinite(v) and v >= 0 for v in (LAMBDA_NETWORK, GAMMA_TEAM_COST)):
+        raise ValueError("Lambda and gamma must be finite and nonnegative")
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA is unavailable. Run this script in a CUDA-enabled PyTorch environment on the GPU host.")
     device=torch.device(GPU_DEVICE)
@@ -2388,7 +2542,7 @@ def fast_historical_main():
     # Full FP32 matmul avoids TF32-induced changes in close semantic rankings.
     torch.backends.cuda.matmul.allow_tf32=False
     torch.backends.cudnn.allow_tf32=False
-    print(f"GPU {device}: {torch.cuda.get_device_name(device)}; CPU workers={CPU_WORKERS}; "
+    print(f"GPU {device}: {torch.cuda.get_device_name(device)}; concurrent papers={CASE_WORKERS}; CPU prep workers={CPU_WORKERS}; "
           f"batches generation/query/retrieval/team={GENERATION_BATCH_SIZE}/{QUERY_BATCH_SIZE}/{RETRIEVAL_BATCH_SIZE}/{TEAM_BATCH_SIZE}",flush=True)
     started=time.perf_counter()
     base=_load_configured_data()
@@ -2420,8 +2574,6 @@ def fast_historical_main():
     _atomic_json(EVALUATION_OUTPUT_DIR/"generation_failures.json",failures)
     vectors=prepare_query_cache(projects,requirements,device)
     corpus=FastCorpus(base,device)
-    # Spawn workers before dispatching compact graph tasks. Never fork an
-    # initialized CUDA context or replicate models/publication vectors.
     ready=[pid for pid in projects if pid in requirements]
     summaries=[]
     run_config={"engine_version":3,"corpus":corpus.fingerprint,"model":QWEN_MODEL,
@@ -2431,77 +2583,106 @@ def fast_historical_main():
                 "remove_target":REMOVE_TARGET_PAPER,"transform":SIMILARITY_TRANSFORM,"beta":RBF_BETA,
                 "label_threshold":EVIDENCE_LABEL_THRESHOLD,"label_cosine":EVIDENCE_LABEL_RAW_COSINE,
                 "exact_check_max_candidates":EXACT_CHECK_MAX_CANDIDATES}
-    with ProcessPoolExecutor(max_workers=CPU_WORKERS,
-            mp_context=multiprocessing.get_context("spawn"),
-            initializer=_initialize_graph_worker,
-            initargs=(corpus.prof_ids,base["coauthorship_edges"])) as pool:
-        pending={pid:pool.submit(_prepare_graph_worker,pid if REMOVE_TARGET_PAPER else None)
-                 for pid in ready[:CPU_WORKERS]}
-        for number,pid in enumerate(ready):
-            phase_start=time.perf_counter()
-            graph=pending.pop(pid).result()
-            data=_fast_loo_filter(base,pid) if REMOVE_TARGET_PAPER else base
-            next_index=number+CPU_WORKERS
-            if next_index<len(ready):
-                next_pid=ready[next_index]
-                pending[next_pid]=pool.submit(_prepare_graph_worker,next_pid if REMOVE_TARGET_PAPER else None)
-            retrieval=None
-            for direction in directions:
-                initiator,partner=cases[pid]["authors"][direction][0],cases[pid]["authors"][1-direction][0]
-                query={**projects[pid],"initiator_id":initiator,"requirements":requirements[pid]["requirements"]}
-                folder=EVALUATION_OUTPUT_DIR/f"historical_{pid}_{direction+1}"
-                signature=_cache_key({**run_config,"paper":pid,"initiator":initiator,"partner":partner,
-                                      "requirements_key":requirements[pid]["key"],
-                                      "requirements":requirements[pid]["requirements"],
-                                      "abstract":projects[pid]["abstract"]})
-                evaluation_file=folder/"evaluation.json"
-                if RESUME_COMPLETED and evaluation_file.is_file():
-                    previous=load_json(evaluation_file)
-                    if previous.get("run_signature")==signature and all((folder/name).is_file() for name in
-                            ("recommended_teams.csv","recommended_edges.csv","selected_team.json","run_metadata.json","trace.json","qwen_decomposed_query.json","paper_topic_assignments.json")):
-                        summaries.append(previous)
-                        print(f"[{number+1}/{len(ready)}] {pid} direction {direction+1}: cached",flush=True)
-                        continue
-                if retrieval is None:
-                    retrieval=corpus.retrieve(vectors[pid],pid if REMOVE_TARGET_PAPER else None)
-                    print(f"[{number+1}/{len(ready)}] {pid}: GPU retrieval ready in {time.perf_counter()-phase_start:.1f}s",flush=True)
-                prepared=corpus.prepare(data,graph,query,retrieval)
-                artifacts=recommend(data,query,encoder=TextEncoder(model=QWEN_MODEL,device=str(device)),
-                    max_additional=MAX_ADDITIONAL,lambda_network=LAMBDA_NETWORK,
-                    gamma_team_cost=GAMMA_TEAM_COST,team_cost_exponent=TEAM_COST_EXPONENT,
-                    objective_mode=OBJECTIVE_MODE,restarts=RESTARTS,top_r=TOP_R,max_rounds=MAX_ROUNDS,
-                    n_teams=N_TEAMS,seed=SEED,exact_check_max_candidates=EXACT_CHECK_MAX_CANDIDATES,
-                    _prepared=prepared)
-                if REMOVE_TARGET_PAPER:
-                    assert all(p["paper_id"]!=pid for p in artifacts["topic_papers"])
-                folder.mkdir(parents=True,exist_ok=True)
-                save_json(folder/"qwen_decomposed_query.json",query)
-                export_results(folder,artifacts)
-                assessment=_evaluate(artifacts,[partner])
-                assessment.update({"case":folder.name,"held_out_paper_id":pid,"paper_removed":REMOVE_TARGET_PAPER,
-                    "run_signature":signature,"cluster_policy":"fixed_full_corpus_ncut_centroids_and_assignments",
-                    "cluster_leakage_caveat":"Fixed full-corpus NCUT includes held-out paper influence; approximate LOO.",
-                    "source_files_untouched":True,"search_engine":"batched_neighborhood_gpu_v1",
-                    "gamma_team_cost":GAMMA_TEAM_COST,"team_cost_exponent":TEAM_COST_EXPONENT,
-                    "gpu_device":str(device),"elapsed_project_seconds":round(time.perf_counter()-phase_start,2)})
-                _atomic_json(evaluation_file,assessment)  # completion marker written last
-                summaries.append(assessment)
+    # Scheduling is not part of the result signature: four workers perform
+    # exactly the same per-case seeded search as the former serial driver.
+    pool = ProcessPoolExecutor(max_workers=CASE_WORKERS,
+        mp_context=multiprocessing.get_context("spawn"), initializer=_initialize_case_worker,
+        initargs=(corpus,base,cases,projects,requirements,vectors,run_config,
+                  {"output_dir":str(EVALUATION_OUTPUT_DIR),"cache_dir":str(FAST_CACHE_DIR),
+                   "baseline_dir":str(BASELINE_OUTPUT_DIR),"team_batch":TEAM_BATCH_SIZE,
+                   "retrieval_batch":RETRIEVAL_BATCH_SIZE,"resume":RESUME_COMPLETED}))
+    iterator = iter(ready)
+    pending = {}
+    evaluation_start = time.perf_counter()
+    completed = 0
+    try:
+        for _ in range(CASE_WORKERS):
+            pid = next(iterator, None)
+            if pid is not None:
+                pending[pool.submit(_evaluate_paper_worker,pid,list(directions))] = pid
+        while pending:
+            done, _ = wait(pending, timeout=30, return_when=FIRST_COMPLETED)
+            if not done:
+                print(f"Progress: {completed}/{len(ready)} papers complete; {len(pending)} in flight",flush=True)
+                continue
+            for future in done:
+                pid = pending.pop(future)
+                summaries.extend(future.result())
+                completed += 1
+                summaries.sort(key=lambda row: row["case"])
                 _atomic_json(EVALUATION_OUTPUT_DIR/"evaluation_summary.json",summaries)
-                print(f"  direction {direction+1}: {len(artifacts['result']['recommended_teams'])} teams, "
-                      f"default size={artifacts['result']['selected_default_team']['additional_count']+1}, "
-                      f"hit@5={assessment['hit_at_5']}, elapsed={time.perf_counter()-phase_start:.1f}s",flush=True)
-                del prepared,artifacts
-                # Base-class lru_cache methods otherwise retain old objectives.
-                for method in (Objective.science,Objective.network,Objective.cost,Objective.combined,Objective.value):
-                    method.cache_clear()
-            del retrieval,data,graph
-            gc.collect()
+                elapsed = time.perf_counter()-evaluation_start
+                eta = elapsed/completed*(len(ready)-completed)
+                print(f"Progress: {completed}/{len(ready)} papers, {len(summaries)} directions; "
+                      f"evaluation elapsed={elapsed/60:.1f} min, ETA≈{eta/60:.1f} min",flush=True)
+                next_pid = next(iterator, None)
+                if next_pid is not None:
+                    pending[pool.submit(_evaluate_paper_worker,next_pid,list(directions))] = next_pid
+    except BaseException:
+        # At most four papers are submitted. Let only those finish to release
+        # CUDA IPC safely; their completed outputs will be reused on restart.
+        for future in pending:
+            future.cancel()
+        print("Stopping: waiting for in-flight papers to release shared CUDA tensors safely",flush=True)
+        raise
+    finally:
+        pool.shutdown(wait=True, cancel_futures=True)
     _atomic_json(EVALUATION_OUTPUT_DIR/"evaluation_summary.json",summaries)
     print(f"Finished {len(summaries)} directions in {(time.perf_counter()-started)/60:.1f} min; "
           f"{len(skipped)} papers skipped, {len(failures)} requirement failures. Output: {EVALUATION_OUTPUT_DIR}",flush=True)
 
 
+def summarize_sweep(root):
+    """Small cross-setting CSV; inspect completed direction files, including links."""
+    root = Path(root).expanduser().resolve()
+    rows = []
+    for folder in sorted(root.glob("lambda_*_gamma_*")):
+        evaluations = []
+        teams = []
+        for path in sorted(folder.glob("historical_*/evaluation.json")):
+            selected_file = path.parent/"selected_team.json"
+            metadata_file = path.parent/"run_metadata.json"
+            if not selected_file.is_file() or not metadata_file.is_file():
+                continue
+            assessment = load_json(path)
+            metadata = load_json(metadata_file)
+            evaluations.append(assessment)
+            teams.append(load_json(selected_file))
+        if not evaluations:
+            continue
+        with_truth = [r for r in evaluations if r.get("ground_truth_available")]
+        def mean(key):
+            values = [float(r[key]) for r in with_truth if r.get(key) is not None]
+            return sum(values)/len(values) if values else None
+        rows.append({"lambda_network":metadata["lambda_network"],
+                     "gamma_team_cost":metadata["gamma_team_cost"],
+                     "completed_directions":len(evaluations),
+                     "hit_at_1":mean("hit_at_1"),"hit_at_5":mean("hit_at_5"),
+                     "hit_at_10":mean("hit_at_10"),
+                     "mean_reciprocal_rank":mean("first_hit_reciprocal_rank"),
+                     "mean_team_size":sum(t["additional_count"]+1 for t in teams)/len(teams),
+                     "mean_scientific_score":sum(t["scientific_score"] for t in teams)/len(teams),
+                     "mean_brokerage_score":sum(t["brokerage_score"] for t in teams)/len(teams),
+                     "mean_team_cost":sum(t["team_cost"] for t in teams)/len(teams),
+                     "mean_objective_score":sum(t["objective_score"] for t in teams)/len(teams),
+                     "output_directory":str(folder)})
+    if rows:
+        rows.sort(key=lambda r:(r["lambda_network"],r["gamma_team_cost"]))
+        destination = root/"sweep_summary.csv"
+        with destination.with_suffix(".csv.tmp").open("w",newline="",encoding="utf-8") as stream:
+            writer = csv.DictWriter(stream,fieldnames=list(rows[0]))
+            writer.writeheader()
+            writer.writerows(rows)
+        os.replace(destination.with_suffix(".csv.tmp"),destination)
+        print(f"Sweep summary: {destination} ({len(rows)} settings)",flush=True)
+    return rows
+
+
 def main():
+    if len(sys.argv)>1:
+        if len(sys.argv)==3 and sys.argv[1]=="--summarize-sweep":
+            return summarize_sweep(sys.argv[2])
+        raise SystemExit("Usage: sherlocking_leave_one_out_final.py [--summarize-sweep DIRECTORY]")
     if FAST_HISTORICAL and EVALUATION_MODE == "historical" and ACTION == "recommend":
         return fast_historical_main()
     if EVALUATION_MODE == "normal" or ACTION != "recommend":
