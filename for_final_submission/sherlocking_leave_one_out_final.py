@@ -12,7 +12,12 @@ Total:      J_q(T) = F_q(T) + lambda_network * B_q,u(T)
 Qwen3-4B generatively decomposes each input project abstract into research
 requirements. Qwen3-Embedding then does retrieval; observed coauthorships plus
 precomputed NCUT paper clusters determine network brokerage.
+
+
+
+run: OMP_NUM_THREADS=4 OPENBLAS_NUM_THREADS=4 MKL_NUM_THREADS=4 python -u /home/jiasheng/CS6850/prof_rec_colab/sherlocking_leave_one_out_final.py
 """
+
 from __future__ import annotations
 
 import csv
@@ -106,7 +111,7 @@ SEED = 42
 
 # Shared CUDA runtime. Override on the command line without editing this file.
 GPU_DEVICE = os.environ.get("SHERLOCK_DEVICE", "cuda:1")
-GENERATION_BATCH_SIZE = int(os.environ.get("SHERLOCK_GENERATION_BATCH", "4"))
+GENERATION_BATCH_SIZE = int(os.environ.get("SHERLOCK_GENERATION_BATCH", "24"))
 QUERY_BATCH_SIZE = int(os.environ.get("SHERLOCK_QUERY_BATCH", "64"))
 RETRIEVAL_BATCH_SIZE = int(os.environ.get("SHERLOCK_RETRIEVAL_BATCH", "64"))
 TEAM_BATCH_SIZE = int(os.environ.get("SHERLOCK_TEAM_BATCH", "8192"))
